@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS studio_project_state(project_id TEXT PRIMARY KEY REFERENCES projects(id),revision INTEGER NOT NULL CHECK(revision>0),sha256 TEXT NOT NULL CHECK(length(sha256)=64),snapshot_json TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at INTEGER NOT NULL);

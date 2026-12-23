@@ -1,0 +1,53 @@
+{
+  "schema": "daube.studio.cinema-nextgen.release.v1",
+  "status": "CANDIDATE",
+  "source": {
+    "repo": "daubesonntag-dotcom/daube-studio-runtime",
+    "ref": "feat/cinematic-previz-raccord-v1",
+    "commit": "840c3de0b1bce226beca64ce7d2176f50289fb40"
+  },
+  "artifact": {
+    "path": "studio-public-atelier/cinema-nextgen/worker.mjs",
+    "sha256": "5bf32703bf92ae5385765e923fdc5d922d065d01db4ca9b8b42cf818f414aeaf",
+    "bytes": 58351
+  },
+  "route": "https://studio.daubesonntag.com/nextgen/cinema/",
+  "authorization": "Founder explicitly requested NextGen website upgrade",
+  "testEvidence": {
+    "geometryAndInterpolation": {
+      "interpolation": true,
+      "angle": true,
+      "endpoints": true,
+      "mesh": true,
+      "projection": true,
+      "targetCentered": true
+    },
+    "syntax": "inline modules parsed; split into external JS modules for public CSP",
+    "browser": "PENDING",
+    "fullNodeRegression": "PENDING"
+  },
+  "upstream": [
+    {
+      "repo": "vienglacial/TranDucVien-Storyboard-3d-Previz",
+      "license": "UNVERIFIED",
+      "usage": "research only; no code/assets copied"
+    },
+    {
+      "repo": "vienglacial/starc",
+      "tag": "v0.8.4-jenny.12",
+      "license": "GPL-3.0",
+      "usage": "external Fountain file exchange, no code/assets copied"
+    }
+  ],
+  "rollback": {
+    "action": "Remove only additive Cinema route; existing Pages app remains untouched",
+    "previousPagesDeployment": "0a196263-c22e-4743-bd76-a7782cebcae7"
+  },
+  "costPolicy": {
+    "newPaidServices": false,
+    "d1": false,
+    "ai": false,
+    "cron": false
+  },
+  "productionRenderReady": false
+}

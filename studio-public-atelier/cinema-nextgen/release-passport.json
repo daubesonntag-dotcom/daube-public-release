@@ -1,20 +1,130 @@
 {
   "schema": "daube.studio.cinema-nextgen.release.v1",
-  "status": "LIVE_ADDITIVE_WORKSTATION_V3",
+  "status": "LIVE_ADDITIVE_PRODUCTION_WORKSTATION_V4",
   "source": {
     "repo": "daubesonntag-dotcom/daube-studio-runtime",
     "ref": "feat/cinematic-previz-raccord-v1",
-    "commit": "8bdb440f03cd46f95e8e3c102dc68e05d4c4ca4a"
+    "commit": "f1a9b870344c189be9e453baf794c1c33cbc6722"
   },
   "artifact": {
     "path": "studio-public-atelier/cinema-nextgen/worker.mjs",
-    "sha256": "a3096ba5939d233a3ab5d9766ae7b67ad61ebb07d56d4f78a03960f5891571f1",
-    "bytes": 125785
+    "sha256": "addd9d48947caeced351929bfad86d0a7ec7db9f0fdf09bd394714f7984dad4c",
+    "bytes": 162820
   },
   "route": "https://studio.daubesonntag.com/nextgen/cinema/",
   "authorization": "Founder explicitly requested NextGen website upgrade",
   "testEvidence": {
-    "compositionModel": [
+    "productionModel": [
+      {
+        "name": "Legacy project imports without production record",
+        "pass": true
+      },
+      {
+        "name": "Pose interpolation at midpoint",
+        "pass": true
+      },
+      {
+        "name": "FK segment moves from shoulder",
+        "pass": true
+      },
+      {
+        "name": "Pose affects actual geometry output",
+        "pass": true
+      },
+      {
+        "name": "Invalid joint value rejected",
+        "pass": true
+      },
+      {
+        "name": "Unknown actor key rejected",
+        "pass": true
+      },
+      {
+        "name": "SRT uses absolute shot offsets and exclusive out",
+        "pass": true
+      },
+      {
+        "name": "Trim clips subtitle end at shot boundary",
+        "pass": true
+      },
+      {
+        "name": "Move shot preserves identity and own captions",
+        "pass": true
+      },
+      {
+        "name": "Edit approval stale when caption changes",
+        "pass": true
+      },
+      {
+        "name": "Render receipt stale after shot change",
+        "pass": true
+      },
+      {
+        "name": "Storyboard cannot link missing image",
+        "pass": true
+      },
+      {
+        "name": "Invalid audio cue rejected",
+        "pass": true
+      },
+      {
+        "name": "Production edits preserve demo during script update",
+        "pass": true
+      },
+      {
+        "name": "Particle and rectangular mask validate",
+        "pass": true
+      },
+      {
+        "name": "Reject malformed mask",
+        "pass": true
+      },
+      {
+        "name": "Manifest not mislabeled as final render",
+        "pass": true
+      }
+    ],
+    "priorRegression": [
+      {
+        "name": "Import preserves legacy sequence",
+        "pass": true
+      },
+      {
+        "name": "New script replaces only untouched demo",
+        "pass": true
+      },
+      {
+        "name": "Unnumbered revision rejected",
+        "pass": true
+      },
+      {
+        "name": "Revised scene preserves shot identity, camera and notes",
+        "pass": true
+      },
+      {
+        "name": "Removed script scene retained for manual reconciliation",
+        "pass": true
+      },
+      {
+        "name": "New shot inherits scene but not approval",
+        "pass": true
+      },
+      {
+        "name": "Duplicate reference not added twice",
+        "pass": true
+      },
+      {
+        "name": "Cannot reference missing assets",
+        "pass": true
+      },
+      {
+        "name": "No render readiness from blocking approval",
+        "pass": true
+      },
+      {
+        "name": "Edited demo not discarded by script change",
+        "pass": true
+      },
       {
         "name": "V2 legacy import retains data and empty composition",
         "pass": true
@@ -84,128 +194,101 @@
         "pass": true
       }
     ],
-    "priorWorkspaceRegression": [
-      {
-        "name": "Import preserves legacy sequence",
-        "pass": true
-      },
-      {
-        "name": "New script replaces only untouched demo",
-        "pass": true
-      },
-      {
-        "name": "Unnumbered revision rejected",
-        "pass": true
-      },
-      {
-        "name": "Revised scene preserves shot identity, camera and notes",
-        "pass": true
-      },
-      {
-        "name": "Removed script scene retained for manual reconciliation",
-        "pass": true
-      },
-      {
-        "name": "New shot inherits scene but not approval",
-        "pass": true
-      },
-      {
-        "name": "Duplicate reference not added twice",
-        "pass": true
-      },
-      {
-        "name": "Cannot reference missing assets",
-        "pass": true
-      },
-      {
-        "name": "No render readiness from blocking approval",
-        "pass": true
-      },
-      {
-        "name": "Edited demo not discarded by script change",
-        "pass": true
-      }
-    ],
     "mockedDOMCanvas": [
       {
-        "name": "Boot comp and view resolution",
+        "name": "Boot Cinema department / camera",
         "pass": true
       },
       {
-        "name": "Text layer saved and drawn",
+        "name": "Top view draws camera and actor marks",
         "pass": true
       },
       {
-        "name": "Shapes and track rows",
+        "name": "Production board has real shot rows",
         "pass": true
       },
       {
-        "name": "Keyframe interpolates",
+        "name": "Animation key creates rig motion",
         "pass": true
       },
       {
-        "name": "Undo",
+        "name": "VFX particle is drawn and stored in same project",
         "pass": true
       },
       {
-        "name": "Pointer drag commits position with correct percentage",
+        "name": "Editorial caption appears on composition",
         "pass": true
       },
       {
-        "name": "Mode switching",
+        "name": "Editorial approval and reorder",
         "pass": true
       },
       {
-        "name": "Independent composition per shot",
+        "name": "Render department preview uses same shot and disables unsupported recorder",
         "pass": true
       },
       {
-        "name": "Previz toggle",
+        "name": "Undo and shared project retains animation & layer",
         "pass": true
       }
     ],
     "githubExactReadback": [
       {
-        "path": "src/cinema-composition.mjs",
+        "path": "src/cinema-production.mjs",
         "match": true,
-        "sha": "9b373c30c875505c83dc945440ff0c8ac42b22a8"
+        "sha": "e2169b811858703c8c6cfe4ad2a0d97b180ff427"
       },
       {
         "path": "src/cinema-workspace.mjs",
         "match": true,
-        "sha": "7a76e8bf20f1e94326970e2a2bab88d140b6f2ef"
+        "sha": "b5357cdb5b53e30df7f86be69ef005aa2902e950"
       },
       {
-        "path": "tests/cinema-composition.test.mjs",
+        "path": "src/cinema-composition.mjs",
         "match": true,
-        "sha": "fa63d9f7a791c9bcd173e28d8512ee931ee75b61"
+        "sha": "5f9aef121aa25c8a82199b237c510b8496c973e1"
+      },
+      {
+        "path": "src/cinematic-webgl.mjs",
+        "match": true,
+        "sha": "e1b0b05c9eb0953a37b6966fda867c2824770913"
+      },
+      {
+        "path": "tests/cinema-production.test.mjs",
+        "match": true,
+        "sha": "bfa9450307c7f9da4167a200c1d8b5827bddc0f6"
+      },
+      {
+        "path": "studio-ui/cinema-production-desk.mjs",
+        "match": true,
+        "sha": "1a1a013a1a6c5f4721dea6d1b4d9df711cf899d8"
       },
       {
         "path": "studio-ui/cinema-compositor.mjs",
         "match": true,
-        "sha": "18291cf7c449cb95055307acbb783f76536abdea"
+        "sha": "465d39f66ed7d41b036a59ce024726dab7340096"
       },
       {
         "path": "studio-ui/cinema-nextgen.html",
         "match": true,
-        "sha": "e4cfd68d3598acb1c2c1764b2d31574d16628170"
+        "sha": "227dbc3c06842bed665c1311e55770b392478ae6"
       },
       {
         "path": "studio-ui/cinema-nextgen-app.mjs",
         "match": true,
-        "sha": "b8676a48b8d6c7e01190cb235234d1b3b9a4cdce"
+        "sha": "ba15173f96ce1572c40f429e87a35b5f5b94c751"
       }
     ],
     "publicReadback": {
-      "initial": "MIXED cache; old health / new HTML; rechecked unique query",
-      "health": "PASS workspace=v3, compositing=true source=8bdb440f03cd46f95e8e3c102dc68e05d4c4ca4a",
-      "workspace": "PASS actual initialized composition monitor SH-010 1280×720, layer inspector, ruler and layer stack",
+      "initial": "Mixed cache; rechecked",
+      "health": "PASS workspace v4, productionGraph true, source f1a9b870344c189be9e453baf794c1c33cbc6722",
+      "workspace": "PASS initialized SH-010, shot outline, top view and storyboard tools",
       "oldEditor": "PASS",
       "legacyShotLab": "PASS",
-      "rawModuleExtract": "HTTP 200 but fetch extraction unsupported for JS",
-      "realGPUAndBrowserInteractions": "UNVERIFIED; executor failed; mock DOM and Canvas only",
-      "mediaDecodeAndPNG": "Implemented, actual media and PNG output not verified in interactive browser",
-      "fullNodeSuite": "PENDING due failed executor"
+      "gpu": "UNVERIFIED; public extraction uses wireframe",
+      "userVideo": "UNREADABLE: workspace executor unavailable, did not access through Library or upload elsewhere",
+      "renderWebM": "Implemented constrained silent preview, actual output not tested",
+      "fullNodeSuite": "PENDING executor unavailable"
     }
   },
   "upstream": [
@@ -228,9 +311,9 @@
       "9ec875446d1d48a98e151540434135de",
       "618ebe41683f4e1197ded32512f340f9"
     ],
-    "previousWorkerDeployment": "3769440be8a843919fb564be89ea2ee1",
-    "previousArtifactBlob": "806d73b70c4f895fce55d39a6c5e8411eba58be6",
-    "previousSourceCommit": "ccbdf532da5688335486a7137bfdf180fffaa997"
+    "previousWorkerDeployment": "6ae54c5588744f3fa2dbee6ae5650f84",
+    "previousArtifactBlob": "0b8d4403caf0f555542b294f379708b7a7dcc117",
+    "previousSourceCommit": "8bdb440f03cd46f95e8e3c102dc68e05d4c4ca4a"
   },
   "costPolicy": {
     "newPaidServices": false,
@@ -241,7 +324,7 @@
   "productionRenderReady": false,
   "worker": {
     "name": "daube-studio-cinema-nextgen",
-    "deploymentId": "6ae54c5588744f3fa2dbee6ae5650f84",
+    "deploymentId": "e5bfa6342edf43b290b812a71bec2d79",
     "routes": [
       {
         "id": "9ec875446d1d48a98e151540434135de",
@@ -262,6 +345,9 @@
     "jsonIncludesMediaFiles": false,
     "finalRenderVerified": false,
     "compositor": "docked 2D composition on shared project, native canvas, per-shot layer stack, keyed transform and FX, original D'AUBE interface",
-    "preview": "proxy previz base, local image and video layers; no audio mixing or final video encoding"
+    "preview": "proxy previz base, local image and video layers; no audio mixing or final video encoding",
+    "productionGraph": "single project/shot identities with cinema, animation, vfx, editorial, render; production board computed from actual data",
+    "upstreamResearch": "Jenny Pixel Studio README / HUONG-DAN-CHUC-NANG.md and STARC README, original implementations only; no copied assets",
+    "limitations": "FK proxy only, no mesh skinning/IK/importable rigs; rectangle masks, deterministic particles, no automatic tracking; cue audition only, silent WebM 30s local preview, no final master; real browser/GPU unverified"
   }
 }

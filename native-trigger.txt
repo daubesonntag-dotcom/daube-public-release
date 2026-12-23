@@ -1,1 +1,0 @@
-One authorized public synthetic-only smoke execution; no cache, artifacts, publication or private credentials.

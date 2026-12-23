@@ -1,0 +1,116 @@
+name: VieNeu CPU synthetic one-shot
+on:
+  push:
+    branches: ['qa/vieneu-cpu-approved-20261223']
+permissions: {}
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - name: Install pinned public SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/vieneu-venv"
+          "$RUNNER_TEMP/vieneu-venv/bin/python" -m pip install --disable-pip-version-check vieneu==3.7.1
+      - name: Materialize public pinned backbone and codec
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/vieneu-venv/bin/python" - <<'PY'
+          import json, os, pathlib, shutil, hashlib
+          from huggingface_hub import HfApi, hf_hub_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"vieneu-qa"
+          root.mkdir()
+          model=root/"model"; model.mkdir()
+          cache=root/"cache"; cache.mkdir()
+          M="pnnbao-ump/VieNeu-TTS-v3-Turbo"; MR="b5daee790bf7f94da74232259b4d8388dd2b80a7"
+          C="OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX"
+          api=HfApi(token=False)
+          cr=api.model_info(C,token=False).sha
+          assert len(cr)==40
+          mf=["LICENSE","NOTICE","config.json","denoiser.onnx","speaker_encoder.onnx"]+["onnx_update/"+x for x in ["config.json","tokenizer.json","vieneu_acoustic_cached.onnx","vieneu_backbone_shared.data","vieneu_decode_step.onnx","vieneu_prefill.onnx","vieneu_v3_heads.npz"]]
+          if any(x.rfilename=="voices_v3_turbo.json" for x in api.model_info(M,revision=MR,token=False).siblings):mf.append("voices_v3_turbo.json")
+          cf=["moss_audio_tokenizer_decode_full.onnx","moss_audio_tokenizer_decode_shared.data","moss_audio_tokenizer_decode_step.onnx","codec_browser_onnx_meta.json","moss_audio_tokenizer_encode.onnx","moss_audio_tokenizer_encode.data"]
+          def download(repo,rev,n):
+              return pathlib.Path(hf_hub_download(repo,n,revision=rev,cache_dir=str(cache),token=False))
+          def digest(p):
+              h=hashlib.sha256()
+              with p.open("rb") as f:
+                  for ch in iter(lambda:f.read(1024*1024),b""): h.update(ch)
+              return h.hexdigest()
+          files={}
+          for n in mf:
+              p=model/n;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(download(M,MR,n),p);files[n]=digest(p)
+          codec={n:digest(download(C,cr,n)) for n in cf}
+          refs=cache/("models--"+C.replace("/","--"))/"refs";refs.mkdir(exist_ok=True);(refs/"main").write_text(cr,encoding="ascii")
+          lock={"modelRevision":MR,"codecRevision":cr,"modelFiles":files,"codecFiles":codec}
+          (root/"lock.json").write_text(json.dumps(lock,indent=2),encoding="utf-8")
+          print("MODEL_LOCK",json.dumps({"modelRevision":MR,"codecRevision":cr,"modelCount":len(files),"codecCount":len(codec)}),flush=True)
+          PY
+      - name: Synthesize two synthetic candidate takes using offline CPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HF_HUB_CACHE="$RUNNER_TEMP/vieneu-qa/cache"
+          export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+          "$RUNNER_TEMP/vieneu-venv/bin/python" - <<'PY'
+          import hashlib, importlib.metadata, json, os, pathlib, sys, time, wave
+          import numpy as np
+          from vieneu import Vieneu
+          import onnxruntime
+          import platform, resource
+          print("HOST",json.dumps({"machine":platform.machine(),"processor":platform.processor(),"cpus":os.cpu_count(),"python":platform.python_version()}),flush=True)
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"vieneu-qa"
+          model=root/"model"; out=root/"evidence";out.mkdir()
+          lock=json.loads((root/"lock.json").read_text())
+          def digest(p):
+              h=hashlib.sha256()
+              with p.open("rb") as f:
+                  for ch in iter(lambda:f.read(1024*1024),b""): h.update(ch)
+              return h.hexdigest()
+          for name,d in lock["modelFiles"].items():assert digest(model/name)==d
+          cache=root/"cache";cr=lock["codecRevision"];base=cache/"models--OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano-ONNX"
+          assert (base/"refs"/"main").read_text().strip()==cr
+          for name,d in lock["codecFiles"].items():assert digest(base/"snapshots"/cr/name)==d
+          t=time.monotonic()
+          v=Vieneu(mode="v3turbo",device="cpu",backend="onnx",precision="fp32",backbone_repo=str(model),onnx_dir=str(model/"onnx_update"),threads=2)
+          init=time.monotonic()-t
+          assert v.sample_rate==48000 and v.backend=="onnx"
+          voice="Thiện Minh";assert v.resolve_voice_name(voice)==voice
+          p=v.get_preset_voice(voice)
+          h=hashlib.sha256()
+          for a in (np.asarray(p["speaker_emb"],dtype="<f4"),np.asarray(p["codes"],dtype="<i8")):
+              assert a.size>0 and np.isfinite(a).all();h.update(str(a.shape).encode("ascii")+b"\x00");h.update(a.tobytes(order="C"))
+          fp=h.hexdigest();receipts=[]
+          for label,text in [("A","Tôi tưởng mình đã quên. Vậy mà vẫn nhớ."),("B","Tôi tưởng mình đã quên. [thở dài] Vậy mà vẫn nhớ.")]:
+              t=time.monotonic(); cpu_start=time.process_time()
+              a=np.asarray(v.infer(text,voice=voice,temperature=.8,top_k=25,top_p=.95,repetition_penalty=1.2,max_new_frames=500,max_chars=256,apply_watermark=True,use_ref_codes=True),dtype=np.float32)
+              elapsed=time.monotonic()-t
+              assert a.ndim==1 and 9600<=a.size<=48000*60 and np.isfinite(a).all()
+              peak=float(np.max(np.abs(a)));rms=float(np.sqrt(np.mean(np.square(a,dtype=np.float64))))
+              assert peak<.999 and rms>1e-5
+              file=out/(label+".wav")
+              with wave.open(str(file),"wb") as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(48000);w.writeframes(np.rint(a*32767).astype("<i2").tobytes())
+              dur=a.size/48000
+              r={"candidate":label,"voice":voice,"audioSha256":digest(file),"presetSha256":fp,"inputSha256":hashlib.sha256(text.encode()).hexdigest(),"durationSeconds":dur,"inferenceSeconds":elapsed,"processCpuSeconds":time.process_time()-cpu_start,"rtf":elapsed/dur,"sampleRate":48000,"channels":1,"peak":peak,"rms":rms,"humanReviewRequired":True,"masterEligible":False}
+              print("TAKE",json.dumps(r,ensure_ascii=False),flush=True);receipts.append(r)
+          assert receipts[0]["audioSha256"]!=receipts[1]["audioSha256"]
+          receipt={"engine":"VieNeu-TTS-v3-Turbo","sdk":importlib.metadata.version("vieneu"),"onnxruntime":onnxruntime.__version__,"backend":v.backend,"device":"cpu","precision":"fp32","torchImported":"torch" in sys.modules,"modelRevision":lock["modelRevision"],"codecRevision":cr,"initSeconds":init,"peakRssKiB":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,"scope":"synthetic-public-one-shot","takes":receipts,"transcriptVerified":False,"masterEligible":False}
+          (out/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("RECEIPT",json.dumps(receipt,ensure_ascii=False),flush=True)
+          PY
+      - name: Keep only the synthetic audio proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vieneu-cpu-synthetic-proof
+          path: ${{ runner.temp }}/vieneu-qa/evidence/
+          if-no-files-found: error
+          retention-days: 1

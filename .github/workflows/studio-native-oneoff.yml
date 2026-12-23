@@ -1,0 +1,111 @@
+name: D'AUBE synthetic native proof (one-off)
+on:
+  push:
+    branches: ['qa/native-synthetic-one-shot-20261223']
+    paths: ['native-trigger.txt']
+permissions:
+  contents: read
+jobs:
+  native-synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Native Blender CPU and FFmpeg synthetic encode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "daubesonntag-dotcom/daube-public-release"
+          test "$GITHUB_REF" = "refs/heads/qa/native-synthetic-one-shot-20261223"
+          export DEBIAN_FRONTEND=noninteractive
+          if ! command -v blender >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends blender ffmpeg
+          fi
+          mkdir -p "$RUNNER_TEMP/daube-synthetic"
+          cd "$RUNNER_TEMP/daube-synthetic"
+          cat > scene.py <<'PY'
+          import bpy, math, os
+          from mathutils import Vector
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          scene=bpy.context.scene
+          scene.render.engine='CYCLES'
+          scene.cycles.device='CPU'
+          scene.cycles.samples=2
+          scene.cycles.use_denoising=False
+          scene.render.threads_mode='FIXED'
+          scene.render.threads=2
+          scene.render.resolution_x=320
+          scene.render.resolution_y=180
+          scene.render.resolution_percentage=100
+          scene.render.fps=24
+          scene.frame_start=1
+          scene.frame_end=24
+          scene.render.image_settings.file_format='PNG'
+          scene.render.filepath=os.path.abspath('frame-')
+          world=bpy.data.worlds.new('Synthetic world')
+          world.use_nodes=True
+          world.node_tree.nodes['Background'].inputs[0].default_value=(.07,.07,.1,1)
+          scene.world=world
+          def mat(name,rgba):
+              m=bpy.data.materials.new(name); m.diffuse_color=rgba; m.use_nodes=True
+              m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=rgba
+              return m
+          gold=mat('Copper',(.55,.21,.065,1))
+          blue=mat('Slate',(.055,.15,.23,1))
+          bpy.ops.mesh.primitive_plane_add(size=20); bpy.context.object.data.materials.append(blue)
+          bpy.ops.object.armature_add(location=(0,0,.15))
+          arm=bpy.context.object
+          bpy.ops.object.mode_set(mode='EDIT')
+          b=arm.data.edit_bones[0]; b.name='lower'; b.head=(0,0,0); b.tail=(0,0,1)
+          c=arm.data.edit_bones.new('upper'); c.head=b.tail; c.tail=(0,0,2); c.parent=b; c.use_connect=True
+          bpy.ops.object.mode_set(mode='OBJECT')
+          verts=[]; faces=[]
+          for j in range(9):
+              z=j/4
+              for k in range(12):
+                  a=2*math.pi*k/12; verts.append((.28*math.cos(a),.28*math.sin(a),z+.15))
+          for j in range(8):
+              for k in range(12):
+                  n=(k+1)%12; faces.append((12*j+k,12*j+n,12*(j+1)+n,12*(j+1)+k))
+          faces += [tuple(reversed(range(12))),tuple(range(96,108))]
+          mesh=bpy.data.meshes.new('Weighted mesh'); mesh.from_pydata(verts,[],faces); mesh.update()
+          ob=bpy.data.objects.new('Animated mesh',mesh); scene.collection.objects.link(ob); ob.data.materials.append(gold)
+          lo=ob.vertex_groups.new(name='lower'); hi=ob.vertex_groups.new(name='upper')
+          for i,v in enumerate(verts):
+              w=max(0,min(1,(v[2]-.9)/.5))
+              if w<1: lo.add([i],1-w,'REPLACE')
+              if w>0: hi.add([i],w,'REPLACE')
+          mod=ob.modifiers.new('Armature','ARMATURE'); mod.object=arm
+          pose=arm.pose.bones['upper']; pose.rotation_mode='XYZ'
+          for f,a in [(1,0),(12,.8),(24,-.45)]:
+              pose.rotation_euler[0]=a; pose.keyframe_insert(data_path='rotation_euler',frame=f)
+          bpy.ops.object.camera_add(location=(4,5,3))
+          cam=bpy.context.object; cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler(); scene.camera=cam
+          for location,energy,sz in [((2,2,5),700,4),((-3,-2,3),400,3)]:
+              bpy.ops.object.light_add(type='AREA',location=location); l=bpy.context.object
+              l.data.energy=energy; l.data.size=sz; l.rotation_euler=(Vector((0,0,1))-l.location).to_track_quat('-Z','Y').to_euler()
+          scene.frame_set(1)
+          bpy.ops.render.render(animation=True)
+          PY
+          blender --version | sed -n '1p' > blender.version
+          ffmpeg -version | sed -n '1p' > ffmpeg.version
+          blender -b --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python scene.py > blender.log 2>&1 || { tail -n 30 blender.log; exit 1; }
+          test "$(find . -maxdepth 1 -name 'frame-*.png' | wc -l)" -eq 24
+          test "$(sha256sum frame-0001.png | cut -d' ' -f1)" != "$(sha256sum frame-0012.png | cut -d' ' -f1)"
+          ffmpeg -nostdin -hide_banner -loglevel error -threads 2 -framerate 24 -i frame-%04d.png -f lavfi -i sine=frequency=330:sample_rate=48000 -t 1 -c:v libx264 -preset fast -crf 27 -pix_fmt yuv420p -c:a aac -b:a 64k -movflags +faststart -y master.mp4
+          ffmpeg -nostdin -v error -i master.mp4 -f null -
+          ffprobe -v error -count_frames -show_streams -show_format -of json master.mp4 > probe.json
+          python3 - <<'PY'
+          import json,hashlib,base64,os
+          p=json.load(open('probe.json'))
+          v=next(s for s in p['streams'] if s['codec_type']=='video')
+          a=next(s for s in p['streams'] if s['codec_type']=='audio')
+          assert (v['codec_name'],v['width'],v['height'],v['nb_read_frames'])==('h264',320,180,'24')
+          assert a['codec_name']=='aac' and abs(float(p['format']['duration'])-1)<.15
+          b=open('master.mp4','rb').read()
+          assert 1000<len(b)<250000
+          receipt={'schema':'daube.native.synthetic-proof.v1','synthetic':True,'productionMaster':False,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b),'video':'h264 320x180 24fps 24 frames','audio':'aac','duration':float(p['format']['duration']),'blender':open('blender.version').read().strip(),'ffmpeg':open('ffmpeg.version').read().strip(),'runId':os.environ['GITHUB_RUN_ID'],'revision':os.environ['GITHUB_SHA'],'decoded':True}
+          print('DAUBE_NATIVE_RECEIPT '+json.dumps(receipt,sort_keys=True))
+          s=base64.b64encode(b).decode()
+          for i in range(0,len(s),2000): print('DAUBE_MP4_PART %04d %s'%(i//2000,s[i:i+2000]))
+          PY

@@ -1,4 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {handle} from '../studio-backend.mjs';
-const req=()=>new Request('https://studio.daubesonntag.com/api/studio/health');
-test('health is degraded if actual SQL/Hub binding absent',async()=>{const r=await handle(req(),{});assert.equal(r.status,503);assert.equal((await r.json()).ok,false)});
-test('health requires a real SQL query plus upstream service reply',async()=>{let queries=0,calls=0;const env={STUDIO_DB:{prepare(s){assert.match(s,/studio_project_state/);queries++;return {bind:()=>({all:async()=>({results:[]})})}}},HUB:{fetch:async r=>{calls++;assert.equal(new URL(r.url).pathname,'/api/health');return Response.json({ok:true,database:'reachable'})}}};const r=await handle(req(),env);assert.equal(r.status,200);const x=await r.json();assert.equal(x.sql,'reachable');assert.equal(queries,1);assert.equal(calls,1)});

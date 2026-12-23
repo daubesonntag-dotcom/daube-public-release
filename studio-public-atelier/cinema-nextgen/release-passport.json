@@ -1,38 +1,123 @@
 {
   "schema": "daube.studio.cinema-nextgen.release.v1",
-  "status": "LIVE_ADDITIVE_PREVIEW",
+  "status": "LIVE_ADDITIVE_WORKSPACE_V2",
   "source": {
     "repo": "daubesonntag-dotcom/daube-studio-runtime",
     "ref": "feat/cinematic-previz-raccord-v1",
-    "commit": "840c3de0b1bce226beca64ce7d2176f50289fb40"
+    "commit": "ccbdf532da5688335486a7137bfdf180fffaa997"
   },
   "artifact": {
     "path": "studio-public-atelier/cinema-nextgen/worker.mjs",
-    "sha256": "5bf32703bf92ae5385765e923fdc5d922d065d01db4ca9b8b42cf818f414aeaf",
-    "bytes": 58351
+    "sha256": "76d73c35a1212180a4eb6188ca6993661791d12fd98a2e72868b9bf007a1e8e0",
+    "bytes": 92245
   },
   "route": "https://studio.daubesonntag.com/nextgen/cinema/",
   "authorization": "Founder explicitly requested NextGen website upgrade",
   "testEvidence": {
-    "geometryAndInterpolation": {
-      "interpolation": true,
-      "angle": true,
-      "endpoints": true,
-      "mesh": true,
-      "projection": true,
-      "targetCentered": true
-    },
-    "syntax": "inline modules parsed; split into external JS modules for public CSP",
-    "browser": "PARTIAL_PUBLIC_READBACK_ONLY",
-    "fullNodeRegression": "PENDING",
+    "workspaceModel": [
+      {
+        "name": "Import preserves legacy sequence",
+        "pass": true
+      },
+      {
+        "name": "New script replaces only untouched demo",
+        "pass": true
+      },
+      {
+        "name": "Unnumbered revision rejected",
+        "pass": true
+      },
+      {
+        "name": "Revised scene preserves shot identity, camera and notes",
+        "pass": true
+      },
+      {
+        "name": "Removed script scene retained for manual reconciliation",
+        "pass": true
+      },
+      {
+        "name": "New shot inherits scene but not approval",
+        "pass": true
+      },
+      {
+        "name": "Duplicate reference not added twice",
+        "pass": true
+      },
+      {
+        "name": "Cannot reference missing assets",
+        "pass": true
+      },
+      {
+        "name": "No render readiness from blocking approval",
+        "pass": true
+      },
+      {
+        "name": "Edited demo not discarded by script change",
+        "pass": true
+      }
+    ],
+    "mockedDOMSmoke": [
+      {
+        "name": "Boot demo in fallback",
+        "pass": true
+      },
+      {
+        "name": "Shot selection sync",
+        "pass": true
+      },
+      {
+        "name": "Add shot & undo/redo",
+        "pass": true
+      },
+      {
+        "name": "Camera edit resets approved blocking",
+        "pass": true
+      },
+      {
+        "name": "Script mode update and shared outline",
+        "pass": true
+      },
+      {
+        "name": "Review pane actual continuity",
+        "pass": true
+      },
+      {
+        "name": "Local save written",
+        "pass": true
+      }
+    ],
+    "githubExactReadback": [
+      {
+        "path": "src/cinema-workspace.mjs",
+        "match": true,
+        "sha": "a94de9d00ce185578c4aa9bab44efb1b3955a0ea"
+      },
+      {
+        "path": "studio-ui/cinema-nextgen.html",
+        "match": true,
+        "sha": "58c02569d7084c8a470cd6b7ea5fe0618ddad8cf"
+      },
+      {
+        "path": "studio-ui/cinema-nextgen-app.mjs",
+        "match": true,
+        "sha": "0a532727a52883fe63b4871afdfdcbb2e64085cd"
+      },
+      {
+        "path": "tests/cinema-workspace.test.mjs",
+        "match": true,
+        "sha": "07d6b0f53da571b7ce82bc12bbca785de17b6e3d"
+      }
+    ],
+    "syntax": "ES module bodies parsed; ten served assets; no iframe",
     "publicReadback": {
-      "health": "PASS exact source SHA, localOnly=true, d1=false, ai=false",
-      "portal": "PASS fresh explicit HTML URL renders new Cinema portal",
-      "shotLab": "PASS fresh HTML readback; renderer fallback reported by fetch environment",
-      "scriptDesk": "PASS fresh HTML readback",
-      "oldEditor": "PASS existing /nextgen/ content readback",
-      "gpu": "UNVERIFIED; WebGL unavailable during public extraction",
-      "interaction": "UNVERIFIED; browser connector reported insufficient credits; no paid credits purchased"
+      "health": "PASS source ccbdf532da5688335486a7137bfdf180fffaa997 workspace v2; D1/AI false",
+      "workspace": "PASS live readback shows outline, selected shot, inspector, fallback monitor",
+      "legacyShotLab": "PASS",
+      "legacyScriptDesk": "PASS",
+      "oldEditor": "PASS",
+      "gpu": "UNVERIFIED; web fetch environment lacks WebGL",
+      "actualBrowserInteractions": "UNVERIFIED; mocked DOM passed but interactive browser unavailable",
+      "indexedDB": "Implemented; actual browser media storage unverified"
     }
   },
   "upstream": [
@@ -49,12 +134,15 @@
     }
   ],
   "rollback": {
-    "action": "Remove only additive Cinema route; existing Pages app remains untouched",
+    "action": "Re-upload verified old Worker artifact if workspace regression; existing Pages unchanged",
     "previousPagesDeployment": "0a196263-c22e-4743-bd76-a7782cebcae7",
     "routeIds": [
       "9ec875446d1d48a98e151540434135de",
       "618ebe41683f4e1197ded32512f340f9"
-    ]
+    ],
+    "previousWorkerDeployment": "82ee4840886f417b8b542396e9d5bdc4",
+    "previousArtifactBlob": "178757ce79a5cca67af73bed84298da61c6be05b",
+    "previousSourceCommit": "840c3de0b1bce226beca64ce7d2176f50289fb40"
   },
   "costPolicy": {
     "newPaidServices": false,
@@ -65,7 +153,7 @@
   "productionRenderReady": false,
   "worker": {
     "name": "daube-studio-cinema-nextgen",
-    "deploymentId": "82ee4840886f417b8b542396e9d5bdc4",
+    "deploymentId": "3769440be8a843919fb564be89ea2ee1",
     "routes": [
       {
         "id": "9ec875446d1d48a98e151540434135de",
@@ -77,5 +165,13 @@
       }
     ]
   },
-  "stablePointerChanged": false
+  "stablePointerChanged": false,
+  "design": {
+    "reference": "Topview workflow research only; original D’AUBE visual design",
+    "projectFirst": true,
+    "localMetadata": true,
+    "localIndexedDBMedia": true,
+    "jsonIncludesMediaFiles": false,
+    "finalRenderVerified": false
+  }
 }
